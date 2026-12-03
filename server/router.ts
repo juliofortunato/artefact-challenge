@@ -63,4 +63,4 @@ export const appRouter = t.router({
 
 export type AppRouter = typeof appRouter;
 
-export const createCaller = t.createCallerFactory(appRouter);
+export const caller = t.createCallerFactory(appRouter)({});
