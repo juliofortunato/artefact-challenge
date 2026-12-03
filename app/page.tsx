@@ -1,3 +1,4 @@
+import { TaskList } from "@/components/task-list";
 import { caller } from "@/server/router";
 import Link from "next/link";
 
@@ -12,6 +13,7 @@ export default async function HomePage() {
           New task
         </Link>
       </div>
+      <TaskList initialTasks={tasks} />
     </>
   );
 }
