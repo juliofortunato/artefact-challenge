@@ -1,15 +1,16 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { seedTasks } from "./seed";
 
 export type Task = {
   id: string;
   titulo: string;
   descricao?: string;
-  dataCriacao: string;
+  dataCriacao: number;
 };
 
 const globalStore = globalThis as typeof globalThis & { tasks?: Task[] };
-const tasks = (globalStore.tasks ??= []);
+const tasks = (globalStore.tasks ??= [...seedTasks]);
 
 function findTask(id: string): Task {
   const task = tasks.find((task) => task.id === id);
@@ -39,7 +40,7 @@ export const appRouter = t.router({
     const task: Task = {
       id: crypto.randomUUID(),
       ...input,
-      dataCriacao: new Date().toISOString(),
+      dataCriacao: Date.now(),
     };
     tasks.unshift(task);
     return task;
