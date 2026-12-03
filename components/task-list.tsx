@@ -1,6 +1,7 @@
 "use client";
 
 import type { Task } from "@/server/router";
+import Link from "next/link";
 import { useState } from "react";
 
 type Message = {
@@ -36,6 +37,11 @@ export function TaskList({ initialTasks, initialMessage }: TaskListProps) {
               <strong>{task.titulo}</strong>
               {task.descricao && <p>{task.descricao}</p>}
               <small>Criada em {task.dataCriacao}</small>
+            </div>
+            <div className="actions">
+              <Link href={`/tasks/${task.id}`} className="button secondary">
+                Editar
+              </Link>
             </div>
           </li>
         ))}
