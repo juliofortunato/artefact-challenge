@@ -1,18 +1,29 @@
+import { SuccessMessage } from "@/components/success-message";
 import { TaskList } from "@/components/task-list";
 import { caller } from "@/server/router";
 import Link from "next/link";
+import { Suspense } from "react";
 
-export default async function HomePage() {
+interface HomePageProps {
+  searchParams: Promise<{ ok?: string }>;
+}
+
+export default async function HomePage({ searchParams }: HomePageProps) {
   const tasks = await caller.listar();
 
   return (
     <>
       <div className="page-header">
-        <h1>My tasks</h1>
+        <h1>Minhas tarefas</h1>
         <Link href="/tasks/new" className="button">
-          New task
+          Nova tarefa
         </Link>
       </div>
+
+      <Suspense fallback={null}>
+        <SuccessMessage searchParams={searchParams} />
+      </Suspense>
+
       <TaskList initialTasks={tasks} />
     </>
   );
