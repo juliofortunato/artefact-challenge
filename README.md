@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Taskly
 
-## Getting Started
+Um gerenciador de tarefas simples feito com **Next.js** e **tRPC**. As tarefas ficam guardadas em memória no servidor.
 
-First, run the development server:
+Este projeto é a Parte 2 (Desafio Prático) do case. A ideia foi seguir a dica "menos é mais": cumprir todos os requisitos com o mínimo de peças.
+
+## Como executar
+
+Requisito: **Node.js 20.9 ou superior**.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Depois é só abrir [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Para rodar a versão de produção:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+> As tarefas ficam só em memória. Elas voltam para os dados de exemplo sempre que o servidor reinicia.
 
-To learn more about Next.js, take a look at the following resources:
+## Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Next.js 16** (App Router) e **React 19**
+- **tRPC v11** para a comunicação entre front e back
+- **Zod** para validar as entradas dos endpoints
+- **TypeScript** e CSS puro, sem bibliotecas de UI
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Estrutura
 
-## Deploy on Vercel
+```
+app/
+  page.tsx                 # Listagem de tarefas (SSR + infinite scroll)
+  tasks/new/page.tsx       # Criação de tarefa
+  tasks/[id]/page.tsx      # Edição de tarefa (SSR busca a tarefa pelo id)
+  not-found.tsx            # Página 404 personalizada
+  api/trpc/[trpc]/route.ts # Expõe o router do tRPC via HTTP
+components/
+  task-list.tsx            # Lista, exclusão e carregamento incremental
+  task-form.tsx            # Formulário de criação/edição
+  success-message.tsx      # Mensagem de sucesso após criar/editar
+lib/
+  trpc.ts                  # Cliente tRPC usado no navegador
+server/
+  router.ts                # Router do tRPC: modelo, validação e CRUD em memória
+  seed.ts                  # Tarefas fictícias para desenvolvimento
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Como funciona
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Backend (tRPC)
+
+Cada tarefa tem `id` (UUID gerado automaticamente), `titulo` (obrigatório), `descricao` (opcional) e `dataCriacao` (timestamp em milissegundos).
+
+| Procedure   | Tipo     | Entrada                      | Retorno             |
+| ----------- | -------- | ---------------------------- | ------------------- |
+| `listar`    | query    | `{ skip }`                   | `{ items, total }`  |
+| `buscar`    | query    | `{ id }`                     | a tarefa            |
+| `criar`     | mutation | `{ titulo, descricao? }`     | a tarefa criada     |
+| `atualizar` | mutation | `{ id, titulo, descricao? }` | a tarefa atualizada |
+| `deletar`   | mutation | `{ id }`                     | `{ id }`            |
+
+- **Validação:** o Zod remove espaços extras do título e não aceita título vazio, devolvendo um erro `BAD_REQUEST`.
+- **Erros:** se uma tarefa não existe ao buscar, atualizar ou deletar, a API devolve `NOT_FOUND` com a mensagem "Tarefa não encontrada.".
+- **Paginação:** `listar` devolve páginas de 10 tarefas, a partir de `skip`, junto com o `total`. É isso que alimenta o infinite scroll.
+
+### Frontend
+
+- **Listagem (`/`):** renderizada no servidor a cada requisição (SSR), já com a primeira página de tarefas. As próximas são carregadas pelo navegador quando o fim da lista aparece na tela, usando um `IntersectionObserver`. Se o carregamento falhar, a lista para de tentar e mostra um botão "Tentar novamente".
+- **Exclusão:** feita direto na listagem, com confirmação. O botão mostra "Excluindo..." enquanto espera e depois aparece uma mensagem de sucesso ou de erro.
+- **Criação e edição (`/tasks/new` e `/tasks/[id]`):** usam o mesmo formulário, com estado controlado por `useState`. O título é validado antes do envio, o botão fica desabilitado enquanto salva e os erros do backend aparecem no formulário. Depois de salvar, o usuário volta para a listagem com uma mensagem de sucesso.
+- **Tarefa inexistente:** abrir `/tasks/<id>` com um id que não existe leva para a página 404.
