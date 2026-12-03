@@ -1,5 +1,6 @@
 "use client";
 
+import { getErrorMessage, trpc } from "@/lib/trpc";
 import type { Task } from "@/server/router";
 import Link from "next/link";
 import { useState } from "react";
@@ -15,10 +16,31 @@ interface TaskListProps {
 }
 
 export function TaskList({ initialTasks, initialMessage }: TaskListProps) {
-  const [tasks] = useState(initialTasks);
-  const [message] = useState<Message | null>(
+  const [tasks, setTasks] = useState(initialTasks);
+  const [message, setMessage] = useState<Message | null>(
     initialMessage ? { text: initialMessage, type: "ok" } : null,
   );
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  async function handleDelete(id: string) {
+    if (!confirm("Deseja excluir esta tarefa?")) return;
+
+    setMessage(null);
+    setDeletingId(id);
+
+    try {
+      await trpc.deletar.mutate({ id });
+      setTasks((currentTasks) => currentTasks.filter((task) => task.id !== id));
+      setMessage({ text: "Tarefa excluída com sucesso.", type: "ok" });
+    } catch (err) {
+      setMessage({
+        text: getErrorMessage(err, "Não foi possível excluir a tarefa."),
+        type: "error",
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   return (
     <>
@@ -42,6 +64,13 @@ export function TaskList({ initialTasks, initialMessage }: TaskListProps) {
               <Link href={`/tasks/${task.id}`} className="button secondary">
                 Editar
               </Link>
+              <button
+                className="button danger"
+                disabled={deletingId === task.id}
+                onClick={() => handleDelete(task.id)}
+              >
+                {deletingId === task.id ? "Excluindo..." : "Excluir"}
+              </button>
             </div>
           </li>
         ))}

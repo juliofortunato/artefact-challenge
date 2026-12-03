@@ -54,6 +54,12 @@ body {
     border-color: #d1d5db;
   }
 
+  &.danger {
+    background: #fff;
+    color: #b91c1c;
+    border-color: #fca5a5;
+  }
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
