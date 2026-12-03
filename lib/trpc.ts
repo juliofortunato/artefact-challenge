@@ -1,4 +1,4 @@
-import type { AppRouter } from "@/server/tasks";
+import type { AppRouter } from "@/server/router";
 import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
 
 export const trpc = createTRPCProxyClient<AppRouter>({
