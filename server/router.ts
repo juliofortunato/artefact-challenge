@@ -9,6 +9,9 @@ export type Task = {
   dataCriacao: number;
 };
 
+// Como o requisito do desafio era fazer um "banco de dados em memória", decidi
+// deixar no globalThis porque o Next pode carregar este módulo mais de uma vez,
+// ou seja, uma cópia para a API e outra para as páginas com SSR
 const globalStore = globalThis as typeof globalThis & { tasks?: Task[] };
 const tasks = (globalStore.tasks ??= [...seedTasks]);
 
@@ -64,4 +67,5 @@ export const appRouter = t.router({
 
 export type AppRouter = typeof appRouter;
 
+// Esse é o "chamador" direto do router, usado pelas páginas com SSR (sem passar por HTTP)
 export const caller = t.createCallerFactory(appRouter)({});
