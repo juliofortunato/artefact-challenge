@@ -116,3 +116,13 @@ body {
 form .actions {
   justify-content: flex-end;
 }
+
+.message {
+  padding: 10px 14px;
+  border-radius: 6px;
+
+  &.error {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
