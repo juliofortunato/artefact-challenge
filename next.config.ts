@@ -6,8 +6,6 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: false,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
 };
 
 export default nextConfig;
