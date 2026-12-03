@@ -4,7 +4,7 @@ import { getErrorMessage, trpc } from "@/lib/trpc";
 import type { Task } from "@/server/router";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 type Message = {
   text: string;
@@ -14,15 +14,63 @@ type Message = {
 interface TaskListProps {
   initialTasks: Task[];
   initialMessage?: string;
+  initialTotal: number;
 }
 
-export function TaskList({ initialTasks, initialMessage }: TaskListProps) {
+export function TaskList({
+  initialTasks,
+  initialMessage,
+  initialTotal,
+}: TaskListProps) {
   const router = useRouter();
   const [tasks, setTasks] = useState(initialTasks);
+  const [total, setTotal] = useState(initialTotal);
   const [message, setMessage] = useState<Message | null>(
     initialMessage ? { text: initialMessage, type: "ok" } : null,
   );
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const sentinel = useRef<HTMLDivElement>(null);
+
+  const hasMore = tasks.length < total;
+
+  async function loadMore() {
+    setIsLoadingMore(true);
+    setLoadFailed(false);
+
+    try {
+      const page = await trpc.listar.query({ skip: tasks.length });
+      setTasks((currentTasks) => [...currentTasks, ...page.items]);
+      setTotal(page.total);
+    } catch (err) {
+      setLoadFailed(true);
+      setMessage({
+        text: getErrorMessage(err, "Não foi possível carregar mais tarefas."),
+        type: "error",
+      });
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }
+
+  const onSentinelVisible = useEffectEvent(() => {
+    loadMore();
+  });
+
+  // Esse useEffect cuida do infinite scroll: quando o elemento do final da lista aparece na tela,
+  // carrega a próxima página. Se falhar, ele para de tentar sozinho e mostra um botão
+  useEffect(() => {
+    if (!hasMore || isLoadingMore || loadFailed || !sentinel.current) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) onSentinelVisible();
+    });
+
+    observer.observe(sentinel.current);
+
+    return () => observer.disconnect();
+  }, [hasMore, isLoadingMore, loadFailed, tasks.length]);
 
   async function handleDelete(id: string) {
     if (!confirm("Deseja excluir esta tarefa?")) return;
@@ -78,6 +126,18 @@ export function TaskList({ initialTasks, initialMessage }: TaskListProps) {
           </li>
         ))}
       </ul>
+
+      {hasMore && (
+        <div ref={sentinel} className="load-more">
+          {loadFailed ? (
+            <button className="button secondary" onClick={loadMore}>
+              Tentar novamente
+            </button>
+          ) : (
+            "Carregando mais tarefas..."
+          )}
+        </div>
+      )}
     </>
   );
 }

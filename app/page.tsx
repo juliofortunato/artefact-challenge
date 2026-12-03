@@ -4,12 +4,16 @@ import { caller } from "@/server/router";
 import Link from "next/link";
 import { Suspense } from "react";
 
+// SSR: a página é renderizada no servidor a cada requisição, já com a primeira
+// página de tarefas. O resto é carregado pelo navegador (infinite scroll).
+export const dynamic = "force-dynamic";
+
 interface HomePageProps {
   searchParams: Promise<{ ok?: string }>;
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const tasks = await caller.listar();
+  const { items, total } = await caller.listar({ skip: 0 });
 
   return (
     <>
@@ -24,7 +28,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         <SuccessMessage searchParams={searchParams} />
       </Suspense>
 
-      <TaskList initialTasks={tasks} />
+      <TaskList initialTasks={items} initialTotal={total} />
     </>
   );
 }

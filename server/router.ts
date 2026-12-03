@@ -9,6 +9,9 @@ export type Task = {
   dataCriacao: number;
 };
 
+// Quantas tarefas cada "página" do infinite scroll devolve
+const PAGE_SIZE = 10;
+
 // Como o requisito do desafio era fazer um "banco de dados em memória", decidi
 // deixar no globalThis porque o Next pode carregar este módulo mais de uma vez,
 // ou seja, uma cópia para a API e outra para as páginas com SSR
@@ -35,7 +38,13 @@ const taskSchema = z.object({
 });
 
 export const appRouter = t.router({
-  listar: t.procedure.query(() => tasks),
+  // Devolve uma "página" de tarefas no infinite scroll. E o `skip` é quantas o client já tem
+  listar: t.procedure
+    .input(z.object({ skip: z.number().int().min(0) }))
+    .query(({ input }) => ({
+      items: tasks.slice(input.skip, input.skip + PAGE_SIZE),
+      total: tasks.length,
+    })),
 
   buscar: t.procedure.input(idSchema).query(({ input }) => findTask(input.id)),
 
