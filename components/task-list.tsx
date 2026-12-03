@@ -3,6 +3,7 @@
 import { getErrorMessage, trpc } from "@/lib/trpc";
 import type { Task } from "@/server/router";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 type Message = {
@@ -16,6 +17,7 @@ interface TaskListProps {
 }
 
 export function TaskList({ initialTasks, initialMessage }: TaskListProps) {
+  const router = useRouter();
   const [tasks, setTasks] = useState(initialTasks);
   const [message, setMessage] = useState<Message | null>(
     initialMessage ? { text: initialMessage, type: "ok" } : null,
@@ -31,6 +33,7 @@ export function TaskList({ initialTasks, initialMessage }: TaskListProps) {
     try {
       await trpc.deletar.mutate({ id });
       setTasks((currentTasks) => currentTasks.filter((task) => task.id !== id));
+      router.replace("/", { scroll: false });
       setMessage({ text: "Tarefa excluída com sucesso.", type: "ok" });
     } catch (err) {
       setMessage({
