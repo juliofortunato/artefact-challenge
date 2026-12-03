@@ -32,7 +32,7 @@ const taskSchema = z.object({
 });
 
 export const appRouter = t.router({
-  listar: t.procedure.query(() => [...tasks].reverse()),
+  listar: t.procedure.query(() => tasks),
 
   buscar: t.procedure.input(idSchema).query(({ input }) => findTask(input.id)),
 
