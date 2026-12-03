@@ -11,6 +11,14 @@ type Message = {
   type: "ok" | "error";
 };
 
+function formatDate(timestamp: number) {
+  return new Date(timestamp).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Sao_Paulo",
+  });
+}
+
 interface TaskListProps {
   initialTasks: Task[];
   initialMessage?: string;
@@ -109,7 +117,7 @@ export function TaskList({
             <div>
               <strong>{task.titulo}</strong>
               {task.descricao && <p>{task.descricao}</p>}
-              <small>Criada em {task.dataCriacao}</small>
+              <small>Criada em {formatDate(task.dataCriacao)}</small>
             </div>
             <div className="actions">
               <Link href={`/tasks/${task.id}`} className="button secondary">
